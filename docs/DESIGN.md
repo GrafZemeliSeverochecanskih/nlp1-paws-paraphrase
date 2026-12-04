@@ -60,8 +60,10 @@ Code under `external/` is never edited; it is reused through imports.
 | `src/paws/embeddings.py` | P2: load GloVe, `PairTokenizer` (pair -> GloVe ids with a separator), coverage |
 | `src/paws/neural.py` | P2: `SiameseEncoder`, `BiLSTMEncoder`, `encoder_patch` (plugs them into `part2.experiment.train`) |
 | `src/paws/error_features.py` | P2: per-pair features for the Bayesian error analysis |
+| `src/paws/llm.py` | P3: prompts, few-shot demonstrations, `LLMClassifier` (A/B scoring, sampling, LoRA training) |
 | `scripts/01..07_*.py` | P1: thin CLI entry points, one per pipeline step |
 | `scripts/08..13_*.py` | P2: coverage, grid, analysis (incl. same-word-set accuracy, error examples), BDA error analysis, official validation, learning curve |
+| `scripts/14..16_*.py`, `scripts/p3_job.sh` | P3: LLM systems (prompting, LoRA, swap, OOD), analysis, paraphrase stress test; SLURM job for 14 |
 | `notebooks/` | Exploration and results presentation (call into `src/paws`, no heavy logic) |
 | `notes/`, `slides/` | Error analysis, blog ideas, oral backup slides |
 
@@ -87,8 +89,19 @@ Code under `external/` is never edited; it is reused through imports.
 - Variants: `--k/--seeds/--subsample/--glove` write to their own `results/p2_*` folder, so runs on different folds never share a table; `run_p2_system` saves after every seed and resumes a stopped run.
 - Storage: every saved model contains the GloVe matrix (part of the state dict even when frozen), so model folders are large and gitignored; the CV JSONs keep every score and out-of-fold prediction.
 
+## P3 design decisions
+- Folds: same grouped 5 folds (seed 0, 20k pairs) as P1/P2, so the best P1 (bigram+mlp) and P2 (bilstm+siamese) systems are paired references in the ROPE comparisons.
+- Framing: the pair is a multiple-choice question, (A) different / (B) paraphrase, as in the tutorial's A/B/C/D topics. Greedy decoding reads the next-token logits of "A" and "B" (one forward pass, never an unparseable answer); sampling draws from the full vocabulary, so invalid answers are counted. `free_valid` records how often unconstrained greedy output would start with A or B.
+- Calibration (`+cal`, my addition): the threshold on P(paraphrase) is picked on 1000 training pairs of each fold, because argmax A/B on the 0.5B model predicts almost only one class.
+- Models: Qwen2.5-0.5B-Instruct (the tutorial's), SmolLM2-360M-Instruct (other family, similar size, not gated), Qwen2.5-1.5B-Instruct (same family, 3x larger). All fit 6 GB in bf16.
+- LoRA: own loop (no Trainer): cross-entropy of the answer letter at the answer position only, fp32 weights under bf16 autocast, AdamW, linear decay; tutorial defaults (r 8, alpha 16, q/k/v/o, lr 2e-4, 1 epoch), then one change per comparison (rank, target modules, training size). Adapters per fold in `results/p3/models/` (gitignored).
+- Stress tests: sentence order swapped (label-invariant); out-of-domain MRPC train and QQP validation, 2000 sampled pairs each, scored by every fold's system (P2 via `scripts/12 --ood`); sentence 1 rewritten by a T5 paraphraser (`scripts/16`), 1000 pairs, each scored by its own fold's system.
+- Paraphrase test validity: a rewrite can change the meaning, so 50 rewrites were checked by hand (`results/p3/paraphrase_check.csv`): 32 kept the meaning, 14 changed it. Flips are reported on all 1000 pairs and on the 32 verified rows.
+- Result: LoRA 0.909 (r32 0.929) beats Qwen-1.5B 0-shot+cal (0.797), P2 bilstm+siamese (0.736) and P1 (0.617); prompted Qwen-0.5B ties majority except with the minimal instruction (0.726). LoRA is below majority on MRPC (0.663 vs 0.678), changes 6% of answers when the sentences are swapped, and changes 2/32 on verified rewrites. Interpretation in `notes/p3_q4b_q5.md`.
+- Environment: transformers 5 with `USE_HUB_KERNELS=NO` (the liger kernels need triton, no Windows build) and `HF_HUB_OFFLINE=1` (the hub check can hang). The full run of 14 was done on Snellius (one A100, ~1.5 h); 12 `--ood`, 15 and 16 locally.
+
 ## Conventions
 - Python 3.13, type hints, docstrings, no notebooks-only logic.
 - Every random step takes a seed from `config.py`.
-- Results are written to `results/p1_full/`, `results/p1/`, `results/p2/` and `results/p2_*/` as JSON/CSV/PNG; scripts must be re-runnable.
+- Results are written to `results/p1_full/`, `results/p1/`, `results/p2/`, `results/p2_*/` and `results/p3/` as JSON/CSV/PNG; scripts must be re-runnable.
 - Non-obvious choices get a comment explaining *why* (the oral asks about every choice).

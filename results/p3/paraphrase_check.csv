@@ -1,0 +1,51 @@
+id,label,meaning_kept,note
+19933,0,N,"drops 'controversial'/'bengali', the words the pair swaps"
+17033,1,B,"emigration destination lost, Canada moved to Kingston"
+5654,0,Y,
+10896,0,B,'organized' -> 'became operational'
+13211,1,Y,
+19539,1,Y,
+482,0,Y,
+4267,0,Y,
+5908,0,Y,
+13829,0,Y,'rear HQ' -> 'back office' (facts kept)
+9720,0,Y,
+10945,1,Y,
+15447,0,Y,
+4404,0,Y,
+11329,1,N,negation lost: 'would not prevent' -> 'would prevent'
+1152,0,Y,
+17938,1,Y,
+3282,1,Y,
+235,1,B,adds 'started his professional journey'
+1383,0,Y,
+542,0,Y,
+9513,0,Y,
+6025,0,Y,identical to sentence 1 apart from tokenisation
+6027,0,N,"score 6-4, 7-6 -> 6-6"
+17451,1,N,attribution of cause -> influence on perception
+15488,0,Y,
+915,1,N,"'meet' lost, Eigenberg becomes the show's owner"
+2001,1,N,garbled: Hamilton operator used to determine kinetic energy
+14878,0,N,eighteenth episode -> eighth
+7,0,Y,
+16171,1,Y,
+13900,1,N,"stunts -> techniques, Cocteau now inspires the figures"
+12032,1,Y,
+15532,0,Y,
+7854,0,Y,
+14493,1,Y,
+19183,1,B,"romanisation mangled, Tehran Province dropped"
+7051,0,Y,
+18253,1,N,invents succession: Mitchell succeeds Hardie
+4900,1,N,'by a division of' -> 'through establishing a department'
+4265,0,N,London Reefs/Spratly relation changed
+19960,0,Y,
+12563,1,N,"drops 'showy and outlandish', cause clause garbled"
+13692,0,Y,
+4649,0,N,"drops bassist/drummer/pianist, the roles the pair swaps"
+15430,1,N,Madhan producer -> co-producer
+16116,0,Y,
+2665,1,Y,
+6118,0,Y,
+11550,1,Y,

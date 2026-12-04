@@ -197,3 +197,44 @@ def p2_variant(args: argparse.Namespace) -> P2Config:
     if not changed:
         return default
     return P2Config(results_dir=ROOT / "results" / "_".join(["p2"] + tags), **changed)
+
+
+class P3Config(Config):
+    """P3 settings (LLMs). Inherits P1's data, fold and seed settings, so P3 folds equal the P1/P2 grouped folds."""
+
+    def __init__(
+        self,
+        results_dir: Path = ROOT / "results" / "p3",
+        model: str = "qwen-0.5b",
+        llm_batch_size: int = 32,
+        calibration_pairs: int = 1000,
+        lora_r: int = 8,
+        lora_alpha: int = 16,
+        lora_dropout: float = 0.05,
+        lora_target_modules: tuple[str, ...] = ("q_proj", "k_proj", "v_proj", "o_proj"),
+        lora_learning_rate: float = 2e-4,
+        lora_epochs: int = 1,
+        lora_batch_size: int = 16,
+        **kwargs,
+    ) -> None:
+        """Store P3 settings; remaining keyword arguments go to Config (k, seeds, subsample_size, ...).
+
+        Args:
+            model: Key of paws.llm.MODELS; Qwen2.5-0.5B-Instruct as in the tutorial (fits a 6 GB laptop GPU).
+            llm_batch_size: Pairs per forward pass when predicting.
+            calibration_pairs: Training pairs of each fold scored to pick the P(paraphrase) threshold for "+cal".
+            lora_*: The tutorial's LoRA defaults (r 8, alpha 16, dropout 0.05, attention projections, lr 2e-4,
+                1 epoch); batch 16 instead of 64 to fit 6 GB.
+        """
+        kwargs.setdefault("device", "cuda" if torch.cuda.is_available() else "cpu")
+        super().__init__(results_dir=results_dir, **kwargs)
+        self.model = model
+        self.llm_batch_size = llm_batch_size
+        self.calibration_pairs = calibration_pairs
+        self.lora_r = lora_r
+        self.lora_alpha = lora_alpha
+        self.lora_dropout = lora_dropout
+        self.lora_target_modules = lora_target_modules
+        self.lora_learning_rate = lora_learning_rate
+        self.lora_epochs = lora_epochs
+        self.lora_batch_size = lora_batch_size

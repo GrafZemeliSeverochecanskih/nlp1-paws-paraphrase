@@ -19,6 +19,9 @@ results/p2/*.log
 !results/p2_*/
 results/p2_*/models/
 results/p2_*/*.log
+!results/p3/
+results/p3/models/
+results/p3/*.log
 external/*
 !external/.gitkeep
 *.pickle

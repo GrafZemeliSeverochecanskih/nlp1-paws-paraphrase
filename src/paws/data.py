@@ -62,3 +62,18 @@ def split_stats(rows: list[dict]) -> dict:
         stats[f"{name}_mean_word_overlap"] = sum(len(a & b) / len(a | b) for a, b in word_sets) / len(word_sets)
         stats[f"{name}_same_word_set_share"] = sum(a == b for a, b in word_sets) / len(word_sets)
     return stats
+
+
+# Out-of-domain paraphrase sets for P3 (GLUE): config, split, sentence columns. Only evaluated, never trained on.
+OOD = {
+    "mrpc": ("mrpc", "train", "sentence1", "sentence2"),  # news sentences; GLUE hides the test labels
+    "qqp": ("qqp", "validation", "question1", "question2"),  # Quora question pairs
+}
+
+
+def load_ood(cfg: Config, name: str, size: int = 2000) -> list[tuple[str, int]]:
+    """A fixed random sample of an OOD set as (text, label) tuples; label 1 = paraphrase/duplicate, as in PAWS."""
+    config, split, first, second = OOD[name]
+    rows = list(load_dataset("nyu-mll/glue", config, cache_dir=str(cfg.data_dir))[split])
+    pairs = [(row[first] + SEP + row[second], row["label"]) for row in rows if SEP.strip() not in row[first] + row[second]]
+    return random.Random(0).sample(pairs, min(size, len(pairs)))
